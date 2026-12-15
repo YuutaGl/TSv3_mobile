@@ -48,8 +48,13 @@ class AuthFlowTest {
         assertEquals("new-token", pushed)
         assertEquals("session", jar.store.first().name)
 
+        // Первый запрос — GET /api/auth/session (заголовка нет), второй — POST /login.
+        server.takeRequest(1, java.util.concurrent.TimeUnit.SECONDS)
         val loginRequest = server.takeRequest(1, java.util.concurrent.TimeUnit.SECONDS)
-        assertEquals("old-token", loginRequest?.getHeader("X-CSRF-Token"))
+        assertEquals(
+            "csrf в POST должен быть токеном из session, полученным до логина",
+            "old-token", loginRequest?.getHeader("X-CSRF-Token")
+        )
         server.shutdown()
     }
 }

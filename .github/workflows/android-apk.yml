@@ -24,11 +24,14 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           /tmp/gradle-8.9/bin/gradle wrapper --gradle-version 8.9 --no-daemon
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # ubuntu-latest уже несёт Android SDK в $ANDROID_HOME.
+      # Отдельный setup-android action не нужен: он тянет legacy-пакет tools
+      # и падает на sdkmanager с exit code 1.
       - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Prepare local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TSv3" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#2563EB</item>
+        <item name="colorPrimaryDark">#0A1120</item>
+        <item name="colorAccent">#38BDF8</item>
+        <item name="android:windowBackground">#0A1120</item>
+        <item name="android:textColorPrimary">#E8EEFC</item>
+        <item name="android:textColorSecondary">#93A4C4</item>
+    </style>
+</resources>

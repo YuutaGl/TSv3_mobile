@@ -34,7 +34,8 @@ class TicketsMapFragment : Fragment() {
             val box = map.boundingBox
             runCatching {
                 (requireActivity().application as App).tickets.points(
-                    west = box.west, south = box.south, east = box.east, north = box.north, zoom = 12
+                    west = box.lonWest, south = box.latSouth,
+                    east = box.lonEast, north = box.latNorth, zoom = 12
                 )
             }.onSuccess { points -> points.forEach { point -> addMarker(point.lat, point.lon, point.number) } }
             binding.progress.visibility = View.GONE

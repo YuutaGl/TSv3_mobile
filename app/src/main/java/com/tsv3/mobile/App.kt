@@ -22,7 +22,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        Configuration.getInstance().userAgentValue = "TSv3Mobile/1.0 (android)"
+        Configuration.getInstance().userAgentValue = "TSv3Mobile/V0.2 (android)"
         serverConfig = ServerConfigStore(this)
         cookies = PersistentCookieJar(this)
         api = ApiClient({ serverConfig.baseUrl }, cookies) { auth.csrf }

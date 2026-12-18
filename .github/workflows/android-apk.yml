@@ -18,11 +18,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.9 and generate wrapper
+      # Wrapper (gradlew + gradle-wrapper.jar) лежит в репозитории —
+      # гонять генерацию на каждом прогоне не надо.
+      - name: Check Gradle wrapper
         run: |
-          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          /tmp/gradle-8.9/bin/gradle wrapper --gradle-version 8.9 --no-daemon
+          test -x ./gradlew
+          grep -q 'gradle-8.9-bin.zip' gradle/wrapper/gradle-wrapper.properties
 
       # ubuntu-latest уже несёт Android SDK в $ANDROID_HOME.
       # Отдельный setup-android action не нужен: он тянет legacy-пакет tools

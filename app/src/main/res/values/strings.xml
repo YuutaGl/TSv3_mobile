@@ -1,19 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TSv3</string>
+    <string name="app_name">TSv3 · Заявки</string>
+    <string name="brand">УЧЁТ ЗАЯВОК · EKC 109</string>
     <string name="server_hint">https://example.trycloudflare.com</string>
     <string name="server_check">Проверить и сохранить</string>
     <string name="server_title">Адрес портала</string>
-    <string name="server_hint_text">Вставьте ссылку на портал. Меняется при перезапуске туннеля.</string>
+    <string name="server_hint_text">Вставьте ссылку на портал. Адрес меняется при перезапуске туннеля — приложение переживёт смену без пересборки.</string>
+    <string name="server_foot">Данные и учётные записи остаются на сервере. В телефоне — только адрес и сессия.</string>
     <string name="login_title">Вход в портал</string>
     <string name="login_username">Логин</string>
     <string name="login_password">Пароль</string>
     <string name="login_submit">Войти</string>
     <string name="tab_list">Список</string>
     <string name="tab_map">Карта</string>
-    <string name="search_hint">Поиск заявки…</string>
+    <string name="search_hint">Номер, адрес или категория…</string>
+    <string name="clear_search">Очистить поиск</string>
     <string name="menu_change_server">Сменить адрес</string>
     <string name="menu_logout">Выйти</string>
     <string name="empty_list">Нет заявок по запросу</string>
     <string name="error_generic">Ошибка соединения</string>
+    <string name="filter_all">Все</string>
+    <string name="map_loading">Загрузка точек…</string>
+    <string name="map_points">Точек на карте: %1$d</string>
+    <string name="map_truncated">Показано %1$d из %2$d. Приблизьте карту.</string>
+    <string name="reload_map">Обновить карту</string>
+    <string name="my_location">Моё местоположение</string>
+    <string name="detail_title">Заявка %1$s</string>
+    <string name="detail_address">Адрес</string>
+    <string name="detail_category">Категория</string>
+    <string name="detail_status">Статус</string>
+    <string name="detail_created">Дата регистрации</string>
+    <string name="detail_accuracy">Точность геокодинга</string>
+    <string name="detail_description">Описание</string>
+    <string name="detail_close">Закрыть</string>
+    <string name="location_denied">Местоположение недоступно</string>
+    <string name="session_expired">Сессия истекла. Войдите снова</string>
 </resources>

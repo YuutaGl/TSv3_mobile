@@ -1,19 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical" android:background="@color/bg">
 
     <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="?attr/actionBarSize"
-        android:background="#0A1120" />
+        android:id="@+id/toolbar" android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" android:background="@color/bg_panel"
+        android:titleTextColor="@color/text" android:subtitleTextColor="@color/muted" />
 
-    <EditText
-        android:id="@+id/searchInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:hint="@string/search_hint" android:inputType="text"
-        android:importantForAutofill="no" android:singleLine="true" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="16dp"
+        android:paddingTop="12dp" android:paddingBottom="4dp" android:gravity="center_vertical">
+
+        <EditText android:id="@+id/searchInput" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:hint="@string/search_hint" android:inputType="text"
+            android:importantForAutofill="no" android:singleLine="true"
+            android:textColor="@color/text" />
+
+        <ImageButton android:id="@+id/clearSearch" android:layout_width="40dp"
+            android:layout_height="40dp" android:src="@android:drawable/ic_menu_close_clear_cancel"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="@color/muted" android:contentDescription="@string/clear_search"
+            android:visibility="gone" android:layout_marginStart="4dp" />
+    </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
-        android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/bg_panel" app:tabIndicatorColor="@color/accent"
+        app:tabSelectedTextColor="@color/accent" app:tabTextColor="@color/muted"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager" android:layout_width="match_parent" android:layout_height="0dp"

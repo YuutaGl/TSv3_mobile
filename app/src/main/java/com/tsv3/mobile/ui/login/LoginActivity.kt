@@ -11,6 +11,7 @@ import com.tsv3.mobile.App
 import com.tsv3.mobile.R
 import com.tsv3.mobile.data.network.ApiException
 import com.tsv3.mobile.ui.main.MainActivity
+import com.tsv3.mobile.ui.server.ServerSetupActivity
 import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
@@ -25,6 +26,7 @@ class LoginActivity : AppCompatActivity() {
         password = findViewById(R.id.passwordInput)
         status = findViewById(R.id.status)
         val app = application as App
+        findViewById<TextView>(R.id.serverLabel).text = app.serverConfig.baseUrl.orEmpty()
 
         lifecycleScope.launch {
             runCatching { app.auth.session() }
@@ -34,6 +36,7 @@ class LoginActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.loginButton).setOnClickListener {
             status.text = "Входим…"
+            findViewById<Button>(R.id.loginButton).isEnabled = false
             lifecycleScope.launch {
                 runCatching {
                     app.auth.login(username.text.toString().trim(), password.text.toString())
@@ -50,12 +53,19 @@ class LoginActivity : AppCompatActivity() {
                         else -> getString(R.string.error_generic)
                     }
                 }
+                findViewById<Button>(R.id.loginButton).isEnabled = true
             }
         }
     }
 
     private fun goMain() {
         startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        startActivity(Intent(this, ServerSetupActivity::class.java))
         finish()
     }
 }

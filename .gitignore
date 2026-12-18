@@ -1,0 +1,15 @@
+# Локальные пути SDK и кэш сборки — в репозиторий не идут
+local.properties
+.gradle/
+build/
+app/build/
+*.apk
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Системные
+.DS_Store
+*.log

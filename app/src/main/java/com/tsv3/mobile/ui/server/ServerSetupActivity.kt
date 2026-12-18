@@ -26,7 +26,8 @@ class ServerSetupActivity : AppCompatActivity() {
         val app = application as App
         app.serverConfig.baseUrl?.let { input.setText(it) }
 
-        findViewById<Button>(R.id.checkButton).setOnClickListener {
+        val button = findViewById<Button>(R.id.checkButton)
+        button.setOnClickListener {
             val url = ServerConfigStore.normalize(input.text.toString())
             if (url == null) {
                 status.setText(R.string.error_generic)
@@ -34,6 +35,7 @@ class ServerSetupActivity : AppCompatActivity() {
             }
             app.serverConfig.save(url)
             status.text = "Проверяем $url …"
+            button.isEnabled = false
             lifecycleScope.launch {
                 runCatching { app.auth.session() }
                     .onSuccess { result ->
@@ -43,6 +45,7 @@ class ServerSetupActivity : AppCompatActivity() {
                         finish()
                     }
                     .onFailure { status.text = it.message ?: getString(R.string.error_generic) }
+                button.isEnabled = true
             }
         }
     }

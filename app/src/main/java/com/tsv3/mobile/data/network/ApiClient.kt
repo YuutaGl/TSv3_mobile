@@ -8,6 +8,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class ApiException(val code: Int, message: String) : Exception(message)
@@ -54,17 +55,23 @@ class ApiClient(
     }
 
     private fun execute(request: Request): JSONObject {
-        client.newCall(request).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (response.code == 401) throw UnauthorizedException()
-            if (!response.isSuccessful) {
+        val response = try {
+            client.newCall(request).execute()
+        } catch (e: IOException) {
+            throw ApiException(0, "Нет связи с порталом. Проверьте адрес и сеть")
+        }
+        response.use { resp ->
+            val text = resp.body?.string().orEmpty()
+            val code = resp.code
+            if (code == 401) throw UnauthorizedException()
+            if (!resp.isSuccessful) {
                 val message = runCatching { JSONObject(text).optString("error") }.getOrNull()
                     ?.takeIf { it.isNotBlank() }
-                    ?: "Ошибка сервера (${response.code})"
-                throw ApiException(response.code, message)
+                    ?: "Ошибка сервера ($code)"
+                throw ApiException(code, message)
             }
             return runCatching { JSONObject(text) }
-                .getOrElse { throw ApiException(response.code, "Некорректный ответ сервера") }
+                .getOrElse { throw ApiException(code, "Некорректный ответ сервера") }
         }
     }
 }

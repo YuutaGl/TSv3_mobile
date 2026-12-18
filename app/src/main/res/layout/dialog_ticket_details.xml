@@ -27,6 +27,10 @@
             android:layout_height="wrap_content" android:layout_marginTop="8dp"
             android:textColor="@color/muted" android:textSize="13sp" />
 
+        <TextView android:id="@+id/assignee" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:textColor="@color/muted" android:textSize="13sp" android:visibility="gone" />
+
         <TextView android:id="@+id/description" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="14dp"
             android:textColor="@color/text" android:textSize="13sp"

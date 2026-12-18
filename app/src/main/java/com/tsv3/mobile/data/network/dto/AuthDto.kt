@@ -5,22 +5,21 @@ import org.json.JSONObject
 data class AuthSession(
     val authenticated: Boolean,
     val username: String?,
+    val displayName: String?,
     val csrf: String
 ) {
     companion object {
         fun fromJson(json: JSONObject) = AuthSession(
             authenticated = json.optBoolean("authenticated", false),
             username = json.optString("username").takeIf { it.isNotBlank() },
+            displayName = json.optString("display_name").takeIf { it.isNotBlank() },
             csrf = json.optString("csrf")
         )
     }
 }
 
 data class AuthLogin(
-    val ok: Boolean,
-    val username: String?,
-    val csrf: String,
-    val error: String?
+    val ok: Boolean, val username: String?, val csrf: String, val error: String?
 ) {
     companion object {
         fun fromJson(json: JSONObject) = AuthLogin(

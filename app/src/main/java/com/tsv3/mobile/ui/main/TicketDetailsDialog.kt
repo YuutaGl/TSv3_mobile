@@ -41,6 +41,13 @@ class TicketDetailsDialog : DialogFragment() {
         view.findViewById<TextView>(R.id.created).text =
             "${getString(R.string.detail_created)}: ${args.getString(KEY_CREATED)?.orBlank()}"
 
+        val assignee = args.getString(KEY_ASSIGNEE).orEmpty()
+        view.findViewById<TextView>(R.id.assignee).apply {
+            if (assignee.isNotBlank()) {
+                text = "${getString(R.string.detail_assignee)}: $assignee"
+                visibility = android.view.View.VISIBLE
+            }
+        }
         val description = args.getString(KEY_DESCRIPTION).orEmpty()
         view.findViewById<TextView>(R.id.description).apply {
             if (description.isNotBlank()) {
@@ -63,12 +70,13 @@ class TicketDetailsDialog : DialogFragment() {
         private const val KEY_CATEGORY = "category"
         private const val KEY_CREATED = "created"
         private const val KEY_DESCRIPTION = "description"
+        private const val KEY_ASSIGNEE = "assignee"
 
         private fun String.orBlank() = ifBlank { "—" }
 
         fun newInstance(
             number: String, status: String, address: String, category: String,
-            createdAt: String, description: String = ""
+            createdAt: String, description: String = "", assignee: String = ""
         ) = TicketDetailsDialog().apply {
             arguments = Bundle().apply {
                 putString(KEY_NUMBER, number)
@@ -77,6 +85,7 @@ class TicketDetailsDialog : DialogFragment() {
                 putString(KEY_CATEGORY, category)
                 putString(KEY_CREATED, createdAt)
                 putString(KEY_DESCRIPTION, description)
+                putString(KEY_ASSIGNEE, assignee)
             }
         }
     }

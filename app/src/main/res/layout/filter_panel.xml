@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@drawable/bg_panel"
+    android:padding="12dp" android:layout_marginBottom="8dp">
+
+    <EditText android:id="@+id/filterQuery" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:hint="@string/search_hint"
+        android:inputType="text" android:importantForAutofill="no" android:singleLine="true"
+        android:textColor="@color/text" />
+
+    <Spinner android:id="@+id/filterCategory" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="@string/filter_all"
+            android:textColor="@color/muted" android:textSize="12sp"
+            android:gravity="center_vertical" />
+        <Spinner android:id="@+id/filterStatus" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="wrap_content" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="8dp">
+        <EditText android:id="@+id/filterFrom" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:hint="@string/date_from"
+            android:inputType="date" android:importantForAutofill="no"
+            android:textColor="@color/text" android:textSize="13sp" />
+        <EditText android:id="@+id/filterTo" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:hint="@string/date_to"
+            android:inputType="date" android:importantForAutofill="no"
+            android:textColor="@color/text" android:textSize="13sp"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <Button android:id="@+id/filterApply" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/filter_apply"
+        style="@style/Widget.TSv3.Button" android:layout_marginTop="8dp" />
+</LinearLayout>

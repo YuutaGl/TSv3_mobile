@@ -1,0 +1,71 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp" android:gravity="center_horizontal">
+
+        <ImageView android:id="@+id/avatar" android:layout_width="96dp" android:layout_height="96dp"
+            android:src="@drawable/logo_mark" android:background="@drawable/bg_avatar"
+            android:scaleType="centerCrop" android:contentDescription="@string/avatar" android:layout_marginTop="16dp" />
+        <Button android:id="@+id/pickAvatar" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/change_avatar"
+            style="@style/Widget.TSv3.Button" android:layout_marginTop="10dp" />
+        <TextView android:id="@+id/username" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="@color/muted"
+            android:textSize="13sp" android:gravity="center" android:layout_marginTop="12dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_panel"
+            android:padding="16dp" android:layout_marginTop="20dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/change_name" android:textColor="@color/text"
+                android:textStyle="bold" android:textSize="15sp" />
+            <EditText android:id="@+id/displayName" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="@string/display_name"
+                android:textColor="@color/text" android:layout_marginTop="10dp" />
+            <Button android:id="@+id/saveName" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/save"
+                style="@style/Widget.TSv3.Button" android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_panel"
+            android:padding="16dp" android:layout_marginTop="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/change_password" android:textColor="@color/text"
+                android:textStyle="bold" android:textSize="15sp" />
+            <EditText android:id="@+id/currentPassword" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="@string/current_password"
+                android:inputType="textPassword" android:textColor="@color/text" android:layout_marginTop="10dp" />
+            <EditText android:id="@+id/newPassword" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="@string/new_password"
+                android:inputType="textPassword" android:textColor="@color/text" android:layout_marginTop="8dp" />
+            <EditText android:id="@+id/confirmPassword" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:hint="@string/confirm_password"
+                android:inputType="textPassword" android:textColor="@color/text" android:layout_marginTop="8dp" />
+            <Button android:id="@+id/savePassword" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/save"
+                style="@style/Widget.TSv3.Button" android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_panel"
+            android:padding="16dp" android:layout_marginTop="12dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/theme" android:textColor="@color/text"
+                android:textStyle="bold" android:textSize="15sp" />
+            <RadioGroup android:id="@+id/themeGroup" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp">
+                <RadioButton android:id="@+id/themeDark" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/theme_dark" android:textColor="@color/text" />
+                <RadioButton android:id="@+id/themeLight" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/theme_light" android:textColor="@color/text" />
+                <RadioButton android:id="@+id/themeMidnight" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:text="@string/theme_midnight" android:textColor="@color/text" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <TextView android:id="@+id/status" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="@color/muted"
+            android:textSize="13sp" android:gravity="center" android:layout_marginTop="12dp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

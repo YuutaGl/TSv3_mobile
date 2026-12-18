@@ -4,14 +4,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.chip.Chip
 import com.tsv3.mobile.App
 import com.tsv3.mobile.R
 import com.tsv3.mobile.databinding.FragmentTicketsListBinding
@@ -19,14 +17,12 @@ import com.tsv3.mobile.data.network.UnauthorizedException
 import com.tsv3.mobile.data.network.dto.TicketItem
 import com.tsv3.mobile.data.network.dto.TicketStatus
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class TicketsListFragment : Fragment() {
     private var _binding: FragmentTicketsListBinding? = null
     private val binding get() = _binding!!
-    private var searchJob: Job? = null
-    private var activeStatus = ""
+    private var loadJob: Job? = null
     private val items = mutableListOf<TicketItem>()
     private val adapter = TicketAdapter(items) { openDetails(it) }
 
@@ -38,134 +34,78 @@ class TicketsListFragment : Fragment() {
     override fun onViewCreated(view: View, state: Bundle?) {
         binding.recycler.layoutManager = LinearLayoutManager(requireContext())
         binding.recycler.adapter = adapter
-        buildFilterChips()
-
-        binding.refresh.setColorSchemeColors(
-            ContextCompat.getColor(requireContext(), R.color.accent)
-        )
-        binding.refresh.setOnRefreshListener { triggerLoad() }
+        binding.refresh.setColorSchemeColors(ContextCompat.getColor(requireContext(), R.color.accent))
+        binding.refresh.setOnRefreshListener { load() }
 
         val host = requireActivity() as MainActivity
-        host.query.observe(viewLifecycleOwner) { triggerLoad() }
-        host.statusFilter.observe(viewLifecycleOwner) { status ->
-            activeStatus = status
-            for (i in 0 until binding.filterChips.childCount) {
-                val chip = binding.filterChips.getChildAt(i) as Chip
-                chip.isChecked = chip.tag == status
+        viewLifecycleOwner.lifecycleScope.launch {
+            val catalogs = runCatching { (requireActivity().application as App).tickets.catalogs() }
+                .getOrElse { com.tsv3.mobile.data.network.dto.Catalogs(
+                    TicketStatus.ALL, TicketStatus.ALL) }
+            FilterPanel(binding.filters.root).setup(catalogs, host.filters.value!!) { host.applyFilters(it) }
+        }
+        host.filters.observe(viewLifecycleOwner) { load() }
+        host.refreshTick.observe(viewLifecycleOwner) { load() }
+        load()
+    }
+
+    private fun load() {
+        loadJob?.cancel()
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            binding.progress.visibility = View.VISIBLE
+            try {
+                val f = (requireActivity() as MainActivity).filters.value!!
+                val page = (requireActivity().application as App).tickets.tickets(f)
+                items.clear(); items.addAll(page.items)
+                binding.empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+                adapter.notifyDataSetChanged()
+            } catch (e: Exception) {
+                binding.empty.visibility = View.VISIBLE
+                binding.empty.text = e.message ?: getString(R.string.error_generic)
+                if (e is UnauthorizedException) (requireActivity() as MainActivity).handleError(e)
+            } finally {
+                binding.progress.visibility = View.GONE
+                binding.refresh.isRefreshing = false
             }
-            triggerLoad()
-        }
-        host.refreshTick.observe(viewLifecycleOwner) { triggerLoad() }
-        triggerLoad()
-    }
-
-    private fun buildFilterChips() {
-        val values = listOf("" to R.string.filter_all) + TicketStatus.ALL.map { it to 0 }
-        values.forEachIndexed { index, (status, labelRes) ->
-            val chip = Chip(requireContext()).apply {
-                text = if (labelRes != 0) getString(labelRes) else status
-                tag = status
-                isCheckable = true
-                isChecked = index == 0
-                setChipBackgroundColorResource(R.color.bg_panel_soft)
-                setTextColor(ContextCompat.getColor(requireContext(), R.color.text))
-                setOnCheckedChangeListener { _, checked ->
-                    if (checked) (requireActivity() as MainActivity).statusFilter.value = status
-                }
-            }
-            binding.filterChips.addView(
-                chip,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { if (index > 0) marginStart = 8 }
-            )
-        }
-    }
-
-    private fun triggerLoad() {
-        val q = (requireActivity() as MainActivity).query.value.orEmpty()
-        searchJob?.cancel()
-        searchJob = viewLifecycleOwner.lifecycleScope.launch {
-            delay(if (q.length >= 2) 300L else 60L)
-            load(q)
-        }
-    }
-
-    private suspend fun load(query: String) {
-        if (query.length < 2) {
-            items.clear()
-            adapter.notifyDataSetChanged()
-            binding.empty.visibility = View.VISIBLE
-            binding.refresh.isRefreshing = false
-            return
-        }
-        binding.progress.visibility = View.VISIBLE
-        try {
-            val repo = (requireActivity().application as App).tickets
-            val found = repo.search(query)
-            items.clear()
-            items.addAll(found.filter { activeStatus.isEmpty() || it.status == activeStatus })
-            binding.empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            adapter.notifyDataSetChanged()
-        } catch (e: Exception) {
-            binding.empty.visibility = View.VISIBLE
-            if (e is UnauthorizedException) (requireActivity() as MainActivity).handleError(e)
-            else binding.empty.text = e.message ?: getString(R.string.error_generic)
-        } finally {
-            binding.progress.visibility = View.GONE
-            binding.refresh.isRefreshing = false
         }
     }
 
     private fun openDetails(item: TicketItem) {
-        TicketDetailsDialog.newInstance(
-            number = item.number, status = item.status, address = item.address,
-            category = item.category, createdAt = item.createdAt
-        ).show(childFragmentManager, "ticket_details")
+        TicketDetailsDialog.newInstance(item.number, item.status, item.address,
+            item.category, item.createdAt, item.description, item.assignee)
+            .show(childFragmentManager, "ticket_details")
     }
 
     override fun onDestroyView() {
-        searchJob?.cancel()
-        _binding = null
-        super.onDestroyView()
+        loadJob?.cancel(); _binding = null; super.onDestroyView()
     }
 
-    private class TicketAdapter(
-        private val data: List<TicketItem>,
-        private val onClick: (TicketItem) -> Unit
-    ) : RecyclerView.Adapter<TicketAdapter.Holder>() {
-
-        class Holder(view: View) : RecyclerView.ViewHolder(view) {
-            val number: TextView = view.findViewById(R.id.number)
-            val address: TextView = view.findViewById(R.id.address)
-            val status: TextView = view.findViewById(R.id.status)
-            val category: TextView = view.findViewById(R.id.category)
-            val createdAt: TextView = view.findViewById(R.id.createdAt)
+    private class TicketAdapter(private val data: List<TicketItem>, private val onClick: (TicketItem) -> Unit) :
+        RecyclerView.Adapter<TicketAdapter.Holder>() {
+        class Holder(v: View) : RecyclerView.ViewHolder(v) {
+            val number: TextView = v.findViewById(R.id.number)
+            val address: TextView = v.findViewById(R.id.address)
+            val status: TextView = v.findViewById(R.id.status)
+            val category: TextView = v.findViewById(R.id.category)
+            val createdAt: TextView = v.findViewById(R.id.createdAt)
         }
-
-        override fun onCreateViewHolder(parent: ViewGroup, type: Int): Holder =
-            Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_ticket, parent, false))
-
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val item = data[position]
-            holder.number.text = item.number.ifBlank { "Заявка" }
-            holder.address.text = item.address.ifBlank { "Адрес не указан" }
-            holder.status.text = item.status
-            holder.category.text = item.category.ifBlank { "Без категории" }
-            holder.createdAt.text = item.createdAt
-            holder.status.setBackgroundResource(
-                when (TicketStatus.tone(item.status)) {
-                    "new" -> R.drawable.bg_status_new
-                    "work" -> R.drawable.bg_status_work
-                    "done" -> R.drawable.bg_status_done
-                    "overdue" -> R.drawable.bg_status_overdue
-                    else -> R.drawable.bg_badge
-                }
-            )
-            holder.itemView.setOnClickListener { onClick(item) }
+        override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(
+            LayoutInflater.from(p.context).inflate(R.layout.item_ticket, p, false))
+        override fun onBindViewHolder(h: Holder, pos: Int) {
+            val i = data[pos]
+            h.number.text = i.number.ifBlank { "Заявка" }
+            h.address.text = i.address.ifBlank { "Адрес не указан" }
+            h.status.text = i.status
+            h.category.text = i.category.ifBlank { "Без категории" }
+            h.createdAt.text = i.createdAt
+            h.status.setBackgroundResource(when (TicketStatus.tone(i.status)) {
+                "new" -> R.drawable.bg_status_new
+                "work" -> R.drawable.bg_status_work
+                "done" -> R.drawable.bg_status_done
+                else -> R.drawable.bg_badge
+            })
+            h.itemView.setOnClickListener { onClick(i) }
         }
-
         override fun getItemCount() = data.size
     }
 }

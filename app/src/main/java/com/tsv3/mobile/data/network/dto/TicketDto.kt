@@ -2,21 +2,17 @@ package com.tsv3.mobile.data.network.dto
 
 import org.json.JSONObject
 
-/** Статусы портала. Цвет и фильтр считаются от строки статуса, а не от id. */
+/** Статусы портала — строго как в БД (db.VALID_STATUSES). */
 object TicketStatus {
     const val NEW = "Новая"
     const val WORK = "В работе"
-    const val DONE = "Выполнено"
-    const val OVERDUE = "Просрочено"
+    const val DONE = "Завершена"
+    val ALL = listOf(NEW, WORK, DONE)
 
-    val ALL = listOf(NEW, WORK, DONE, OVERDUE)
-
-    /** Ключ для расцветки бейджа в карточке и на маркере. */
-    fun tone(status: String): String = when {
-        status.equals(NEW, true) -> "new"
-        status.equals(WORK, true) -> "work"
-        status.equals(DONE, true) -> "done"
-        status.equals(OVERDUE, true) -> "overdue"
+    fun tone(status: String): String = when (status) {
+        NEW -> "new"
+        WORK -> "work"
+        DONE -> "done"
         else -> "other"
     }
 }
@@ -26,7 +22,9 @@ data class TicketItem(
     val address: String,
     val category: String,
     val status: String,
-    val createdAt: String
+    val createdAt: String,
+    val description: String = "",
+    val assignee: String = ""
 ) {
     val statusTone: String get() = TicketStatus.tone(status)
 
@@ -36,7 +34,9 @@ data class TicketItem(
             address = json.optString("address"),
             category = json.optString("category"),
             status = json.optString("status"),
-            createdAt = json.optString("created_at")
+            createdAt = json.optString("created_at"),
+            description = json.optString("description"),
+            assignee = json.optString("assignee")
         )
     }
 }
@@ -54,7 +54,6 @@ data class MapPoint(
     val description: String
 ) {
     val statusTone: String get() = TicketStatus.tone(status)
-
     val isUsable: Boolean get() = !lat.isNaN() && !lon.isNaN() &&
             lat in -85.0..85.0 && lon in -180.0..180.0
 
@@ -74,35 +73,165 @@ data class MapPoint(
     }
 }
 
-/** Ответ /api/map/points: помимо точек несёт границы, число в сайд-баксе и флаг обрезки. */
 data class MapPointsResponse(
     val points: List<MapPoint>,
     val totalInView: Int,
     val truncated: Boolean,
-    val unmapped: Int,
-    val west: Double,
-    val south: Double,
-    val east: Double,
-    val north: Double
+    val west: Double, val south: Double, val east: Double, val north: Double
 ) {
     companion object {
         fun fromJson(json: JSONObject): MapPointsResponse {
             val arr = json.optJSONArray("points")
-            val points = if (arr == null) emptyList() else
-                (0 until arr.length()).mapNotNull { i ->
-                    val point = MapPoint.fromJson(arr.getJSONObject(i))
-                    if (point.isUsable) point else null
-                }
+            val pts = if (arr == null) emptyList() else (0 until arr.length()).mapNotNull { i ->
+                val p = MapPoint.fromJson(arr.getJSONObject(i))
+                if (p.isUsable) p else null
+            }
             val bbox = json.optJSONObject("bbox")
             return MapPointsResponse(
-                points = points,
-                totalInView = json.optInt("total_in_view", points.size),
+                points = pts,
+                totalInView = json.optInt("total_in_view", pts.size),
                 truncated = json.optBoolean("truncated", false),
-                unmapped = json.optInt("unmapped", 0),
                 west = bbox?.optDouble("west", Double.NaN) ?: Double.NaN,
                 south = bbox?.optDouble("south", Double.NaN) ?: Double.NaN,
                 east = bbox?.optDouble("east", Double.NaN) ?: Double.NaN,
                 north = bbox?.optDouble("north", Double.NaN) ?: Double.NaN
+            )
+        }
+    }
+}
+
+data class TicketPage(
+    val items: List<TicketItem>, val total: Int, val page: Int, val pages: Int
+) {
+    companion object {
+        fun fromJson(json: JSONObject): TicketPage {
+            val arr = json.optJSONArray("items")
+            val items = if (arr == null) emptyList() else (0 until arr.length()).map { i ->
+                TicketItem.fromJson(arr.getJSONObject(i))
+            }
+            return TicketPage(
+                items = items,
+                total = json.optInt("total"),
+                page = json.optInt("page", 1),
+                pages = json.optInt("pages", 1)
+            )
+        }
+    }
+}
+
+data class OverdueItem(
+    val number: String, val address: String, val category: String,
+    val status: String, val service: String, val createdAt: String, val overdueDays: Int
+) {
+    companion object {
+        fun fromJson(json: JSONObject) = OverdueItem(
+            number = json.optString("number"), address = json.optString("address"),
+            category = json.optString("category"), status = json.optString("status"),
+            service = json.optString("service"), createdAt = json.optString("created_at"),
+            overdueDays = json.optInt("overdue_days")
+        )
+    }
+}
+
+data class BarItem(val label: String, val count: Int, val percent: Double) {
+    companion object {
+        fun fromJson(json: JSONObject) = BarItem(
+            label = json.optString("label"), count = json.optInt("count"),
+            percent = json.optDouble("percent")
+        )
+    }
+}
+
+data class PercentBar(
+    val service: String, val total: Int, val overdue: Int, val percent: Double
+) {
+    companion object {
+        fun fromJson(json: JSONObject) = PercentBar(
+            service = json.optString("service"), total = json.optInt("total"),
+            overdue = json.optInt("overdue"), percent = json.optDouble("percent")
+        )
+    }
+}
+
+/** Зеркало словаря calculate_stats из analytics.py. */
+data class Analytics(
+    val total: Int, val newCount: Int, val inProgress: Int, val completed: Int,
+    val completedPercent: Double, val overdue: Int, val avgDays: Double?,
+    val avgBasis: Int,
+    val topCategories: List<BarItem>, val byAssignee: List<BarItem>,
+    val byMonth: List<BarItem>, val overdueByService: List<BarItem>,
+    val overduePercent: List<PercentBar>
+) {
+    companion object {
+        fun fromJson(json: JSONObject): Analytics {
+            fun bars(key: String): List<BarItem> {
+                val arr = json.optJSONArray(key) ?: return emptyList()
+                return (0 until arr.length()).map { i -> BarItem.fromJson(arr.getJSONObject(i)) }
+            }
+            fun pairs(key: String): List<BarItem> {
+                val obj = json.optJSONObject(key) ?: return emptyList()
+                val max = obj.keys().asSequence().map { obj.optInt(it) }.maxOrNull() ?: 0
+                return obj.keys().asSequence().map { k ->
+                    val c = obj.optInt(k)
+                    BarItem(k, c, if (max > 0) c * 100.0 / max else 0.0)
+                }.sortedByDescending { it.count }.toList()
+            }
+            val rawAvg = json.opt("avg_resolution_days")
+            val avg = if (rawAvg == null || rawAvg == JSONObject.NULL) null else json.optDouble("avg_resolution_days")
+            val pctArr = json.optJSONArray("overdue_percent_by_service")
+            val pcts = if (pctArr == null) emptyList() else (0 until pctArr.length()).map { i ->
+                PercentBar.fromJson(pctArr.getJSONObject(i))
+            }
+            return Analytics(
+                total = json.optInt("total"), newCount = json.optInt("new"),
+                inProgress = json.optInt("in_progress"), completed = json.optInt("completed"),
+                completedPercent = json.optDouble("completed_percent"),
+                overdue = json.optInt("overdue"), avgDays = avg, avgBasis = json.optInt("avg_basis"),
+                topCategories = bars("top_5_categories"),
+                byAssignee = pairs("by_assignee"), byMonth = pairs("by_month"),
+                overdueByService = pairs("overdue_by_service"), overduePercent = pcts
+            )
+        }
+    }
+}
+
+data class Profile(val username: String, val displayName: String, val avatar: String) {
+    companion object {
+        fun fromJson(json: JSONObject) = Profile(
+            username = json.optString("username"),
+            displayName = json.optString("display_name"),
+            avatar = json.optString("avatar")
+        )
+    }
+}
+
+data class Catalogs(val categories: List<String>, val statuses: List<String>) {
+    companion object {
+        fun fromJson(json: JSONObject): Catalogs {
+            fun strings(key: String): List<String> {
+                val arr = json.optJSONArray(key) ?: return emptyList()
+                return (0 until arr.length()).map { arr.optString(it) }
+            }
+            return Catalogs(strings("categories"), strings("statuses"))
+        }
+    }
+}
+
+data class MapConfig(
+    val centerLat: Double, val centerLon: Double, val zoom: Double,
+    val tiles: Map<String, String>
+) {
+    companion object {
+        fun fromJson(json: JSONObject): MapConfig {
+            val center = json.optJSONArray("center")
+            val tilesJson = json.optJSONObject("tiles")
+            val tiles = mutableMapOf<String, String>()
+            tilesJson?.keys()?.forEach { key -> tiles[key] = tilesJson.optString(key) }
+            return MapConfig(
+                centerLat = center?.optDouble(0, 50.2839) ?: 50.2839,
+                centerLon = center?.optDouble(1, 57.167) ?: 57.167,
+                zoom = json.optDouble("zoom", 12.0),
+                tiles = tiles
             )
         }
     }

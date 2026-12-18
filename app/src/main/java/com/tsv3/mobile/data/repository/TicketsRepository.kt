@@ -1,66 +1,105 @@
 package com.tsv3.mobile.data.repository
 
 import com.tsv3.mobile.data.network.ApiClient
+import com.tsv3.mobile.data.network.dto.Analytics
+import com.tsv3.mobile.data.network.dto.Catalogs
+import com.tsv3.mobile.data.network.dto.MapConfig
 import com.tsv3.mobile.data.network.dto.MapPoint
 import com.tsv3.mobile.data.network.dto.MapPointsResponse
-import com.tsv3.mobile.data.network.dto.TicketItem
+import com.tsv3.mobile.data.network.dto.OverdueItem
+import com.tsv3.mobile.data.network.dto.Profile
+import com.tsv3.mobile.data.network.dto.TicketPage
 import org.json.JSONObject
 import java.net.URLEncoder
 
-/** Потолок точек за один запрос. Сервер режет сам, но клиент тоже ограничен. */
 private const val MAX_POINTS = 800
 private const val MAX_QUERY = 200
 
+/** Фильтры, общие для вкладок «Заявки», «Просрочки» и «Аналитика». */
+data class TicketFilters(
+    val category: String = "",
+    val status: String = "",
+    val dateFrom: String = "",
+    val dateTo: String = "",
+    val query: String = ""
+)
+
 class TicketsRepository(private val api: ApiClient) {
 
-    suspend fun search(query: String): List<TicketItem> {
-        val q = query.trim()
-        if (q.length < 2) return emptyList()
-        val json = api.get("/api/quick-search?q=${encode(q.take(MAX_QUERY))}")
-        val items = json.optJSONArray("items") ?: return emptyList()
-        val result = mutableListOf<TicketItem>()
-        for (i in 0 until items.length()) {
-            runCatching { result.add(TicketItem.fromJson(items.getJSONObject(i))) }
-        }
-        return result
+    suspend fun catalogs(): Catalogs = Catalogs.fromJson(api.get("/api/catalogs"))
+
+    suspend fun tickets(f: TicketFilters, page: Int = 1, perPage: Int = 50): TicketPage {
+        val params = mutableListOf("page" to page.toString(), "per_page" to perPage.toString())
+        if (f.category.isNotBlank()) params.add("category" to f.category)
+        if (f.status.isNotBlank()) params.add("status" to f.status)
+        if (f.dateFrom.isNotBlank()) params.add("date_from" to f.dateFrom)
+        if (f.dateTo.isNotBlank()) params.add("date_to" to f.dateTo)
+        if (f.query.length >= 2) params.add("q" to f.query.take(MAX_QUERY))
+        val qs = params.joinToString("&") { (k, v) -> "$k=${encode(v)}" }
+        return TicketPage.fromJson(api.get("/api/tickets?$qs"))
     }
+
+    suspend fun quickSearch(query: String) = api.get("/api/quick-search?q=${encode(query.take(MAX_QUERY))}")
+        .optJSONArray("items")?.let { arr ->
+            (0 until arr.length()).map { i ->
+                com.tsv3.mobile.data.network.dto.TicketItem.fromJson(arr.getJSONObject(i))
+            }
+        } ?: emptyList()
+
+    suspend fun overdue(f: TicketFilters): List<OverdueItem> {
+        val qs = if (f.category.isNotBlank()) "?category=${encode(f.category)}" else ""
+        val arr = api.get("/api/overdue$qs").optJSONArray("items") ?: return emptyList()
+        return (0 until arr.length()).map { i -> OverdueItem.fromJson(arr.getJSONObject(i)) }
+    }
+
+    suspend fun analytics(f: TicketFilters): Analytics {
+        val params = mutableListOf<String>()
+        if (f.dateFrom.isNotBlank()) params.add("date_from=${encode(f.dateFrom)}")
+        if (f.dateTo.isNotBlank()) params.add("date_to=${encode(f.dateTo)}")
+        if (f.category.isNotBlank()) params.add("category=${encode(f.category)}")
+        val qs = if (params.isEmpty()) "" else "?" + params.joinToString("&")
+        return Analytics.fromJson(api.get("/api/analytics$qs"))
+    }
+
+    suspend fun profile(): Profile = Profile.fromJson(api.get("/api/profile"))
+
+    suspend fun updateProfile(action: String, payload: Map<String, String>): JSONObject {
+        val body = JSONObject().put("action", action)
+        payload.forEach { (k, v) -> body.put(k, v) }
+        return api.postJson("/api/profile", body)
+    }
+
+    suspend fun mapConfig(): MapConfig = MapConfig.fromJson(api.get("/api/map/config"))
 
     suspend fun points(
         west: Double, south: Double, east: Double, north: Double, zoom: Int,
-        status: String? = null, category: String? = null, query: String? = null
+        status: String = "", category: String = "", query: String = "", dateFrom: String = "", dateTo: String = ""
     ): MapPointsResponse {
-        require(west.isFinite() && south.isFinite() && east.isFinite() && north.isFinite()) {
-            "Невалидные границы карты"
-        }
+        require(west.isFinite() && south.isFinite() && east.isFinite() && north.isFinite())
         require(east > west && north > south) { "Перевёрнутая область карты" }
-
         val params = mutableListOf(
-            "west" to west,
-            "south" to south,
-            "east" to east,
-            "north" to north,
-            "zoom" to zoom.coerceIn(1, 22),
-            "mode" to "points",
-            "limit" to MAX_POINTS
+            "west" to west.toString(), "south" to south.toString(),
+            "east" to east.toString(), "north" to north.toString(),
+            "zoom" to zoom.coerceIn(1, 22).toString(), "mode" to "points",
+            "limit" to MAX_POINTS.toString()
         )
-        status?.takeIf { it.isNotBlank() }?.let { params.add("status" to it) }
-        category?.takeIf { it.isNotBlank() }?.let { params.add("category" to it) }
-        query?.takeIf { it.length >= 2 }?.let { params.add("q" to encode(it.take(MAX_QUERY))) }
-        val queryString = params.joinToString("&") { (k, v) ->
-            if (v is String) "$k=${encode(v)}" else "$k=$v"
-        }
-        return MapPointsResponse.fromJson(api.get("/api/map/points?$queryString"))
+        if (status.isNotBlank()) params.add("status" to status)
+        if (category.isNotBlank()) params.add("category" to category)
+        if (query.length >= 2) params.add("q" to query.take(MAX_QUERY))
+        if (dateFrom.isNotBlank()) params.add("date_from" to dateFrom)
+        if (dateTo.isNotBlank()) params.add("date_to" to dateTo)
+        val qs = params.joinToString("&") { (k, v) -> "$k=${encode(v)}" }
+        return MapPointsResponse.fromJson(api.get("/api/map/points?$qs"))
     }
 
-    /** Детали заявки строятся из точек карты по номеру — отдельного JSON-роута у портала нет. */
     suspend fun pointByNumber(number: String): MapPoint? {
         val clean = number.trim()
         if (clean.isEmpty()) return null
-        val response = points(
+        val r = points(
             west = -180.0, south = -85.0, east = 180.0, north = 85.0,
             zoom = 12, query = clean
         )
-        return response.points.firstOrNull { it.number.equals(clean, ignoreCase = true) }
+        return r.points.firstOrNull { it.number.equals(clean, true) }
     }
 
     private companion object {

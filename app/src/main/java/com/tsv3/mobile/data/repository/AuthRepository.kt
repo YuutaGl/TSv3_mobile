@@ -19,22 +19,24 @@ class AuthRepository(
             onCsrfChanged(value)
         }
 
+    @Volatile
+    var displayName: String? = null
+        private set
+
     suspend fun session(): AuthSession {
         val result = AuthSession.fromJson(api.get("/api/auth/session"))
         csrf = result.csrf
+        if (result.displayName != null) displayName = result.displayName
         return result
     }
 
     suspend fun login(username: String, password: String): Result<AuthLogin> = runCatching {
-        // Перед POST нужен свежий csrf: сессия может быть новая.
         if (csrf.isNullOrEmpty()) session()
-        val body = JSONObject()
-            .put("username", username)
-            .put("password", password)
+        val body = JSONObject().put("username", username).put("password", password)
         val result = AuthLogin.fromJson(api.postJson("/api/auth/login", body))
         if (result.ok) {
-            // session.clear() на сервере → старый токен мёртв, берём новый.
             csrf = result.csrf
+            displayName = result.username
         } else if (result.error == "invalid_csrf") {
             session()
         }
@@ -44,15 +46,17 @@ class AuthRepository(
             session()
             val retry = JSONObject().put("username", username).put("password", password)
             AuthLogin.fromJson(api.postJson("/api/auth/login", retry)).also {
-                if (it.ok) csrf = it.csrf
+                if (it.ok) {
+                    csrf = it.csrf
+                    displayName = it.username
+                }
             }
         } else throw error
     }
 
     fun logout() {
-        if (cookies is com.tsv3.mobile.data.network.PersistentCookieJar) {
-            cookies.clear()
-        }
+        (cookies as? com.tsv3.mobile.data.network.PersistentCookieJar)?.clear()
         csrf = null
+        displayName = null
     }
 }

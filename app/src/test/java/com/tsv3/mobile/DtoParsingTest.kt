@@ -36,9 +36,9 @@ class DtoParsingTest {
 
     @Test
     fun `status tones map to portal palette`() {
+        assertEquals("new", TicketStatus.tone("Новая"))
         assertEquals("work", TicketStatus.tone("В работе"))
-        assertEquals("done", TicketStatus.tone("Выполнено"))
-        assertEquals("overdue", TicketStatus.tone("Просрочено"))
+        assertEquals("done", TicketStatus.tone("Завершена"))
         assertEquals("other", TicketStatus.tone("неизвестно"))
     }
 
@@ -58,7 +58,6 @@ class DtoParsingTest {
         assertEquals("T-1", response.points.first().number)
         assertEquals(7, response.totalInView)
         assertTrue(response.truncated)
-        assertEquals(3, response.unmapped)
         assertEquals(50.0, response.west, 0.00001)
         assertEquals("описание", response.points.first().description)
     }

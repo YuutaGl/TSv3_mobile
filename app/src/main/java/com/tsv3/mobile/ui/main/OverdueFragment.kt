@@ -1,0 +1,86 @@
+package com.tsv3.mobile.ui.main
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.tsv3.mobile.App
+import com.tsv3.mobile.R
+import com.tsv3.mobile.databinding.FragmentOverdueBinding
+import com.tsv3.mobile.data.network.UnauthorizedException
+import com.tsv3.mobile.data.network.dto.OverdueItem
+import com.tsv3.mobile.data.network.dto.TicketStatus
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+class OverdueFragment : Fragment() {
+    private var _binding: FragmentOverdueBinding? = null
+    private val binding get() = _binding!!
+    private var loadJob: Job? = null
+    private val items = mutableListOf<OverdueItem>()
+    private val adapter = OverdueAdapter(items)
+
+    override fun onCreateView(inflater: LayoutInflater, c: ViewGroup?, s: Bundle?) =
+        FragmentOverdueBinding.inflate(inflater, c, false).root.also { _binding = FragmentOverdueBinding.bind(it) }
+
+    override fun onViewCreated(view: View, state: Bundle?) {
+        binding.recycler.layoutManager = LinearLayoutManager(requireContext())
+        binding.recycler.adapter = adapter
+        val host = requireActivity() as MainActivity
+        viewLifecycleOwner.lifecycleScope.launch {
+            val cat = runCatching { (requireActivity().application as App).tickets.catalogs() }
+                .getOrElse { com.tsv3.mobile.data.network.dto.Catalogs(TicketStatus.ALL, TicketStatus.ALL) }
+            FilterPanel(binding.filters.root).setup(cat, host.filters.value!!) { host.applyFilters(it) }
+        }
+        host.filters.observe(viewLifecycleOwner) { load() }
+        host.refreshTick.observe(viewLifecycleOwner) { load() }
+        load()
+    }
+
+    private fun load() {
+        loadJob?.cancel()
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            binding.progress.visibility = View.VISIBLE
+            try {
+                val f = (requireActivity() as MainActivity).filters.value!!
+                val result = (requireActivity().application as App).tickets.overdue(f)
+                items.clear(); items.addAll(result)
+                binding.empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+                adapter.notifyDataSetChanged()
+            } catch (e: Exception) {
+                binding.empty.visibility = View.VISIBLE
+                if (e is UnauthorizedException) (requireActivity() as MainActivity).handleError(e)
+                else binding.empty.text = e.message ?: getString(R.string.error_generic)
+            } finally { binding.progress.visibility = View.GONE }
+        }
+    }
+
+    override fun onDestroyView() { loadJob?.cancel(); _binding = null; super.onDestroyView() }
+
+    private class OverdueAdapter(private val data: List<OverdueItem>) :
+        RecyclerView.Adapter<OverdueAdapter.Holder>() {
+        class Holder(v: View) : RecyclerView.ViewHolder(v) {
+            val number: TextView = v.findViewById(R.id.number)
+            val days: TextView = v.findViewById(R.id.days)
+            val category: TextView = v.findViewById(R.id.category)
+            val address: TextView = v.findViewById(R.id.address)
+            val service: TextView = v.findViewById(R.id.service)
+        }
+        override fun onCreateViewHolder(p: ViewGroup, t: Int) = Holder(
+            LayoutInflater.from(p.context).inflate(R.layout.item_overdue, p, false))
+        override fun onBindViewHolder(h: Holder, pos: Int) {
+            val i = data[pos]
+            h.number.text = i.number
+            h.days.text = "${i.overdueDays} дн."
+            h.category.text = i.category
+            h.address.text = i.address.ifBlank { "Адрес не указан" }
+            h.service.text = i.service
+        }
+        override fun getItemCount() = data.size
+    }
+}
